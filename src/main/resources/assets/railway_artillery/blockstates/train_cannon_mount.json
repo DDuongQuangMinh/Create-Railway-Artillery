@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "railway_artillery:block/train_cannon_mount" },
+    "facing=east":  { "model": "railway_artillery:block/train_cannon_mount", "y": 90 },
+    "facing=south": { "model": "railway_artillery:block/train_cannon_mount", "y": 180 },
+    "facing=west":  { "model": "railway_artillery:block/train_cannon_mount", "y": 270 }
+  }
+}

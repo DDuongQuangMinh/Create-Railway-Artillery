@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.dduongquangminh.railway_artillery.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "railway_artillery.refmap.json",
+  "mixins": [
+    "CarriageContraptionMixin",
+    "ContraptionMixin"
+  ],
+  "client": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
