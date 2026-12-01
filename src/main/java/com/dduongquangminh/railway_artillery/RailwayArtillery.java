@@ -3,6 +3,7 @@ package com.dduongquangminh.railway_artillery;
 import com.dduongquangminh.railway_artillery.content.mount.TrainCannonMovementBehaviour;
 import com.dduongquangminh.railway_artillery.registry.ModBlockEntities;
 import com.dduongquangminh.railway_artillery.registry.ModBlocks;
+import com.dduongquangminh.railway_artillery.registry.ModEntities;
 import com.dduongquangminh.railway_artillery.registry.ModItems;
 import com.mojang.logging.LogUtils;
 import com.simibubi.create.api.behaviour.movement.MovementBehaviour;
@@ -23,6 +24,7 @@ public class RailwayArtillery {
         ModBlocks.register(modEventBus);
         ModItems.register(modEventBus);
         ModBlockEntities.register(modEventBus);
+        ModEntities.register(modEventBus);
 
         modEventBus.addListener(this::commonSetup);
     }

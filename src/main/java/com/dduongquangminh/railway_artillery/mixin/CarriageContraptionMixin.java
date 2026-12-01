@@ -1,5 +1,6 @@
 package com.dduongquangminh.railway_artillery.mixin;
 
+import com.dduongquangminh.railway_artillery.RailwayArtillery;
 import com.dduongquangminh.railway_artillery.content.mount.ITrainCannonCarrier;
 import com.dduongquangminh.railway_artillery.content.mount.TrainCannonCaptureHelper;
 import com.dduongquangminh.railway_artillery.content.mount.TrainCannonMountBlock;
@@ -47,69 +48,80 @@ public abstract class CarriageContraptionMixin implements ITrainCannonCarrier {
             return;
         }
 
-        railwayArtillery$pendingCannons.clear();
-        Contraption self = (Contraption) (Object) this;
-        Map<BlockPos, StructureBlockInfo> blocks = self.getBlocks();
+        try {
+            railwayArtillery$pendingCannons.clear();
+            Contraption self = (Contraption) (Object) this;
+            Map<BlockPos, StructureBlockInfo> blocks = self.getBlocks();
 
-        // Snapshot mount positions first to avoid ConcurrentModificationException
-        List<BlockPos> mountLocalPositions = new ArrayList<>();
-        for (Map.Entry<BlockPos, StructureBlockInfo> entry : blocks.entrySet()) {
-            if (entry.getValue().state().getBlock() instanceof TrainCannonMountBlock) {
-                mountLocalPositions.add(entry.getKey());
-            }
-        }
-
-        if (mountLocalPositions.isEmpty()) {
-            return;
-        }
-
-        Set<BlockPos> excludedCarriageLocalPositions = new HashSet<>();
-
-        for (BlockPos localMountPos : mountLocalPositions) {
-            BlockPos worldMountPos = self.anchor.offset(localMountPos);
-            TrainCannonCaptureHelper.CaptureResult result =
-                    TrainCannonCaptureHelper.tryCaptureCannon(world, worldMountPos);
-
-            if (result == null) {
-                continue;
-            }
-
-            AbstractMountedCannonContraption cannon = result.cannon();
-            railwayArtillery$pendingCannons.add(cannon);
-
-            // Track every cannon block's carriage-local position so it isn't baked into the train chassis
-            for (BlockPos cannonLocalPos : cannon.getBlocks().keySet()) {
-                BlockPos worldBlockPos = cannon.anchor.offset(cannonLocalPos);
-                BlockPos carriageLocalPos = worldBlockPos.subtract(self.anchor);
-                if (!carriageLocalPos.equals(localMountPos)) {
-                    excludedCarriageLocalPositions.add(carriageLocalPos);
+            List<BlockPos> mountLocalPositions = new ArrayList<>();
+            for (Map.Entry<BlockPos, StructureBlockInfo> entry : blocks.entrySet()) {
+                if (entry.getValue().state().getBlock() instanceof TrainCannonMountBlock) {
+                    mountLocalPositions.add(entry.getKey());
                 }
             }
 
-            // Store the serialized cannon inside the mount's StructureBlockInfo NBT
-            StructureBlockInfo oldInfo = blocks.get(localMountPos);
-            CompoundTag mountNbt = oldInfo.nbt() != null ? oldInfo.nbt().copy() : new CompoundTag();
-            mountNbt.put(TrainCannonMountBlockEntity.TAG_CANNON_DATA, cannon.writeNBT(false));
-            mountNbt.putInt(TrainCannonMountBlockEntity.TAG_CANNON_Y_OFFSET, result.yOffset());
+            if (mountLocalPositions.isEmpty()) {
+                return;
+            }
 
-            StructureBlockInfo updatedInfo = new StructureBlockInfo(oldInfo.pos(), oldInfo.state(), mountNbt);
-            blocks.put(localMountPos, updatedInfo);
+            Set<BlockPos> excludedCarriageLocalPositions = new HashSet<>();
 
-            // Keep the MovementBehaviour actor entry in sync with the updated StructureBlockInfo
-            for (MutablePair<StructureBlockInfo, MovementContext> actor : self.getActors()) {
-                if (actor.left.pos().equals(localMountPos)) {
-                    actor.setLeft(updatedInfo);
-                    break;
+            for (BlockPos localMountPos : mountLocalPositions) {
+                BlockPos worldMountPos = self.anchor.offset(localMountPos);
+                TrainCannonCaptureHelper.CaptureResult result =
+                        TrainCannonCaptureHelper.tryCaptureCannon(world, worldMountPos);
+
+                if (result == null) {
+                    continue;
+                }
+
+                AbstractMountedCannonContraption cannon = result.cannon();
+                if (cannon.anchor == null) {
+                    cannon.anchor = cannon.getStartPos() != null
+                            ? cannon.getStartPos()
+                            : worldMountPos.above(result.yOffset());
+                }
+
+                railwayArtillery$pendingCannons.add(cannon);
+
+                for (BlockPos cannonLocalPos : cannon.getBlocks().keySet()) {
+                    BlockPos worldBlockPos = cannon.anchor.offset(cannonLocalPos);
+                    BlockPos carriageLocalPos = worldBlockPos.subtract(self.anchor);
+                    if (!carriageLocalPos.equals(localMountPos)) {
+                        excludedCarriageLocalPositions.add(carriageLocalPos);
+                    }
+                }
+
+                StructureBlockInfo oldInfo = blocks.get(localMountPos);
+                CompoundTag mountNbt = oldInfo.nbt() != null ? oldInfo.nbt().copy() : new CompoundTag();
+                mountNbt.put(TrainCannonMountBlockEntity.TAG_CANNON_DATA, cannon.writeNBT(false));
+                mountNbt.putInt(TrainCannonMountBlockEntity.TAG_CANNON_Y_OFFSET, result.yOffset());
+
+                StructureBlockInfo updatedInfo = new StructureBlockInfo(oldInfo.pos(), oldInfo.state(), mountNbt);
+                blocks.put(localMountPos, updatedInfo);
+
+                for (MutablePair<StructureBlockInfo, MovementContext> actor : self.getActors()) {
+                    if (actor.left.pos().equals(localMountPos)) {
+                        actor.setLeft(updatedInfo);
+                        break;
+                    }
                 }
             }
-        }
 
-        // Remove any cannon blocks that got captured into the carriage (e.g. if player glued them)
-        if (!excludedCarriageLocalPositions.isEmpty()) {
-            for (BlockPos excluded : excludedCarriageLocalPositions) {
-                blocks.remove(excluded);
+            if (!excludedCarriageLocalPositions.isEmpty()) {
+                for (BlockPos excluded : excludedCarriageLocalPositions) {
+                    blocks.remove(excluded);
+                }
+                self.getActors().removeIf(actor -> excludedCarriageLocalPositions.contains(actor.left.pos()));
             }
-            self.getActors().removeIf(actor -> excludedCarriageLocalPositions.contains(actor.left.pos()));
+
+            RailwayArtillery.LOGGER.info(
+                    "afterAssemble finished cleanly (pending cannons={}, carriage blocks={})",
+                    railwayArtillery$pendingCannons.size(),
+                    blocks.size()
+            );
+        } catch (Throwable t) {
+            RailwayArtillery.LOGGER.error("Exception in CarriageContraptionMixin.afterAssemble!", t);
         }
     }
 }

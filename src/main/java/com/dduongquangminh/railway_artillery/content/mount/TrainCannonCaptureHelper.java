@@ -34,6 +34,9 @@ public final class TrainCannonCaptureHelper {
 
             try {
                 if (contraption.assemble(level, startPos) && !contraption.getBlocks().isEmpty()) {
+                    // Create 6.0.x requires MountedStorageManager to be initialized before writeNBT()
+                    contraption.getStorage().initialize();
+
                     RailwayArtillery.LOGGER.info(
                             "Captured {} ({} blocks) at yOffset +{} above mount {}",
                             contraption.getClass().getSimpleName(),
