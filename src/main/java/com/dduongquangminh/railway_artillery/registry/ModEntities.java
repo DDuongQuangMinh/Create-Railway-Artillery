@@ -20,7 +20,7 @@ public class ModEntities {
                             )
                             .sized(1.0f, 1.0f)
                             .clientTrackingRange(16)
-                            .updateInterval(3)
+                            .updateInterval(1)
                             .fireImmune()
                             .build("train_mounted_cannon"));
 

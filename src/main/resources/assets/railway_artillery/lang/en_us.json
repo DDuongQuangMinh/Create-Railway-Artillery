@@ -1,3 +1,10 @@
 {
-  "block.railway_artillery.train_cannon_mount": "Railway Cannon Mount"
+  "itemGroup.railway_artillery": "Create: Railway Artillery",
+  "block.railway_artillery.train_cannon_mount": "Railway Cannon Mount",
+  "tooltip.railway_artillery.train_cannon_mount.build": "Build a cannon on top and assemble the train to mount it.",
+  "tooltip.railway_artillery.train_cannon_mount.controls": "Aboard train (seated or standing): [G] Gunner Mode | [V] Switch Gun | [LMB/F] Fire",
+  "key.categories.railway_artillery": "Create: Railway Artillery",
+  "key.railway_artillery.toggle_gunner_mode": "Toggle Gunner Mode",
+  "key.railway_artillery.fire_cannon": "Fire Train Cannon",
+  "key.railway_artillery.cycle_cannon": "Switch Train Cannon"
 }

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SMS",
+    "RCR",
+    "SSS"
+  ],
+  "key": {
+    "S": { "item": "create:sturdy_sheet" },
+    "M": { "item": "createbigcannons:cannon_mount" },
+    "R": { "item": "create:railway_casing" },
+    "C": { "item": "create:precision_mechanism" }
+  },
+  "result": {
+    "item": "railway_artillery:train_cannon_mount",
+    "count": 1
+  }
+}
